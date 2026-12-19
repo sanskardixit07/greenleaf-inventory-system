@@ -1,0 +1,7 @@
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+CACHEDIR.TAG
+.venv/
+instance/*.db
