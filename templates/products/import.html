@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}CSV Product Import | GreenLeaf Grocers{% endblock %}
+{% block page_title %}Bulk CSV Product Import{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="gl-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-semibold mb-0">Upload Product CSV</h2>
+                <a href="{{ url_for('products.download_import_template') }}" class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-file-earmark-arrow-down me-1"></i>Sample Template
+                </a>
+            </div>
+
+            <form method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="csv_file" class="form-label fw-medium">Select CSV File</label>
+                    <input class="form-control" type="file" id="csv_file" name="csv_file" accept=".csv,text/csv" required>
+                    <div class="form-text">
+                        Malformed or duplicate rows are skipped automatically and listed below.
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-greenleaf">
+                        <i class="bi bi-upload me-1"></i>Validate &amp; Import
+                    </button>
+                    <a href="{{ url_for('products.list_products_view') }}" class="btn btn-outline-secondary">
+                        Back to Inventory
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        {% if import_result %}
+        <div class="gl-card p-4 mt-4">
+            <h3 class="h6 fw-semibold mb-3">Import Summary</h3>
+            <div class="d-flex gap-3 mb-3">
+                <span class="badge text-bg-success fs-6">Imported: {{ import_result.imported_count }}</span>
+                <span class="badge text-bg-warning fs-6">Skipped: {{ import_result.skipped_count }}</span>
+            </div>
+
+            {% if import_result.errors %}
+                <div class="small fw-semibold text-danger mb-2">Skipped Row Details</div>
+                <ul class="list-group list-group-flush small">
+                    {% for err in import_result.errors %}
+                        <li class="list-group-item px-0 text-danger">{{ err }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-success small mb-0">All rows passed validation with zero errors.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-5">
+        <div class="gl-card p-4">
+            <h2 class="h6 fw-semibold mb-2">CSV Format &amp; Validation Rules</h2>
+            <ul class="small text-secondary ps-3 mb-0">
+                <li class="mb-1"><strong>Required columns:</strong> <code>name</code>, <code>category</code>, <code>unit_price</code>, <code>stock_qty</code>, <code>reorder_level</code>, and either <code>supplier_name</code> (or <code>supplier</code>) or <code>supplier_id</code>.</li>
+                <li class="mb-1"><strong>Optional column:</strong> <code>expiry_date</code> in <code>YYYY-MM-DD</code> format (blank allowed for non-perishables).</li>
+                <li class="mb-1"><strong>Valid categories:</strong> Dairy, Produce, Grains, Beverages, Snacks, Bakery, Household.</li>
+                <li class="mb-1"><strong>Numeric bounds:</strong> <code>unit_price &ge; 0</code>, whole numbers <code>stock_qty &ge; 0</code> and <code>reorder_level &ge; 0</code>.</li>
+                <li><strong>Suppliers:</strong> Must match an existing supplier in the database.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

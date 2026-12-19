@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Add Product' if mode == 'add' else 'Edit Product' }} | GreenLeaf Grocers{% endblock %}
+{% block page_title %}{{ 'Add New Product' if mode == 'add' else 'Edit Product' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="gl-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h2 class="h6 fw-semibold mb-0">
+                    {{ 'Product Details' if mode == 'add' else 'Update Product #' ~ product.product_id }}
+                </h2>
+                <a href="{{ url_for('products.list_products_view') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Products
+                </a>
+            </div>
+
+            <form method="post" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label for="name" class="form-label fw-medium">Product Name</label>
+                        <input type="text" class="form-control" id="name" name="name"
+                               value="{{ product.name or '' }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="category" class="form-label fw-medium">Category</label>
+                        <select class="form-select" id="category" name="category" required>
+                            <option value="">Select category...</option>
+                            {% for cat in categories %}
+                                <option value="{{ cat }}" {% if product.category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="supplier_id" class="form-label fw-medium">Supplier</label>
+                        <select class="form-select" id="supplier_id" name="supplier_id" required>
+                            <option value="">Select supplier...</option>
+                            {% for s in suppliers %}
+                                <option value="{{ s.supplier_id }}"
+                                        {% if product.supplier_id|string == s.supplier_id|string %}selected{% endif %}>
+                                    {{ s.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="unit_price" class="form-label fw-medium">Unit Price (₹)</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="unit_price"
+                               name="unit_price" value="{{ product.unit_price }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="stock_qty" class="form-label fw-medium">Stock Quantity</label>
+                        <input type="number" step="1" min="0" class="form-control" id="stock_qty"
+                               name="stock_qty" value="{{ product.stock_qty }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="reorder_level" class="form-label fw-medium">Reorder Level</label>
+                        <input type="number" step="1" min="0" class="form-control" id="reorder_level"
+                               name="reorder_level" value="{{ product.reorder_level }}" required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="expiry_date" class="form-label fw-medium">Expiry Date (optional)</label>
+                        <input type="date" class="form-control" id="expiry_date" name="expiry_date"
+                               value="{{ product.expiry_date or '' }}">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <a href="{{ url_for('products.list_products_view') }}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-greenleaf">
+                        <i class="bi bi-check2-circle me-1"></i>
+                        {{ 'Create Product' if mode == 'add' else 'Save Changes' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

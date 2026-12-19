@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice #{{ sale.sale_id }} | GreenLeaf Grocers{% endblock %}
+{% block page_title %}Invoice #{{ sale.sale_id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+    <a href="{{ url_for('billing.index') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Billing
+    </a>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('billing.receipt_csv', sale_id=sale.sale_id) }}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-filetype-csv me-1"></i>Download CSV
+        </a>
+        <button type="button" class="btn btn-greenleaf btn-sm" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Print / Save PDF
+        </button>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="gl-card p-4 p-md-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 mb-4 border-bottom">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <img src="{{ url_for('static', filename='img/greenleaf-logo.svg') }}"
+                             alt="GreenLeaf Grocers logo" width="34" height="34"
+                             class="gl-receipt-logo">
+                        <h2 class="h4 fw-bold mb-0">GreenLeaf Grocers</h2>
+                    </div>
+                    <div class="text-secondary small">Fresh Groceries &amp; Everyday Essentials</div>
+                </div>
+                <div class="text-md-end">
+                    <div class="fw-bold fs-5">INVOICE #{{ sale.sale_id }}</div>
+                    <div class="small text-secondary">Date: {{ sale.sale_date }} &middot; {{ sale.sale_time }}</div>
+                    <div class="small text-secondary">Cashier: {{ sale.cashier_username }}</div>
+                </div>
+            </div>
+
+            <div class="table-responsive mb-4">
+                <table class="table align-middle mb-0 gl-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th class="text-end">Qty</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Line Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in sale['items'] %}
+                        <tr>
+                            <td class="text-secondary">{{ loop.index }}</td>
+                            <td class="fw-medium">{{ item.product_name }}</td>
+                            <td><span class="badge text-bg-light border">{{ item.category }}</span></td>
+                            <td class="text-end">{{ item.quantity }}</td>
+                            <td class="text-end">{{ item.price|inr }}</td>
+                            <td class="text-end fw-semibold">{{ item.line_total|inr }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row justify-content-end">
+                <div class="col-md-6 col-lg-5">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">Subtotal</span>
+                        <span class="fw-medium">{{ sale.subtotal|inr }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">Discount</span>
+                        <span class="fw-medium text-success">-{{ sale.discount_amount|inr }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between pt-2 border-top fs-5 fw-bold">
+                        <span>Total Paid</span>
+                        <span class="text-success">{{ sale.total_amount|inr }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-top text-center small text-secondary">
+                Thank you for shopping with GreenLeaf Grocers!
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

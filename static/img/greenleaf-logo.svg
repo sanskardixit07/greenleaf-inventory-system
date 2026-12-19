@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-labelledby="greenleaf-logo-title">
+  <title id="greenleaf-logo-title">GreenLeaf Grocers logo</title>
+  <defs>
+    <linearGradient id="glBadge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f6f4a"/>
+      <stop offset="1" stop-color="#14532d"/>
+    </linearGradient>
+    <linearGradient id="glLeaf" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dcf5e7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Dark green rounded badge -->
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="url(#glBadge)" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+
+  <!-- Stem -->
+  <path d="M19.5 44.5 L15.8 50.2" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
+
+  <!-- Leaf blade -->
+  <path d="M19 45 C36.2 44.2 46.6 31.5 47 15 C29.8 15.8 19.4 28.5 19 45 Z" fill="url(#glLeaf)"/>
+
+  <!-- Midrib -->
+  <path d="M22.6 41.2 L40.6 21.6" fill="none" stroke="#1f6f4a" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+
+  <!-- Side veins -->
+  <path d="M27.4 36.1 L34.8 37.9 M33.2 29.8 L39.4 31.7 M29.6 33.7 L24.6 28.2 M35.4 27.2 L31.6 21.6"
+        fill="none" stroke="#1f6f4a" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
+</svg>

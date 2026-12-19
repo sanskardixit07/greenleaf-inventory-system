@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Add Supplier' if mode == 'add' else 'Edit Supplier' }} | GreenLeaf Grocers{% endblock %}
+{% block page_title %}{{ 'Add New Supplier' if mode == 'add' else 'Edit Supplier' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="gl-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h2 class="h6 fw-semibold mb-0">
+                    {{ 'Supplier Information' if mode == 'add' else 'Update Supplier #' ~ supplier.supplier_id }}
+                </h2>
+                <a href="{{ url_for('suppliers.list_suppliers_view') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Suppliers
+                </a>
+            </div>
+
+            <form method="post" novalidate>
+                <div class="mb-3">
+                    <label for="name" class="form-label fw-medium">Supplier Name</label>
+                    <input type="text" class="form-control" id="name" name="name"
+                           value="{{ supplier.name or '' }}" required>
+                </div>
+                <div class="mb-3">
+                    <label for="phone" class="form-label fw-medium">Phone</label>
+                    <input type="text" class="form-control" id="phone" name="phone"
+                           value="{{ supplier.phone or '' }}" required>
+                </div>
+                <div class="mb-4">
+                    <label for="email" class="form-label fw-medium">Email</label>
+                    <input type="email" class="form-control" id="email" name="email"
+                           value="{{ supplier.email or '' }}" required>
+                </div>
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('suppliers.list_suppliers_view') }}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-greenleaf">
+                        <i class="bi bi-check2-circle me-1"></i>
+                        {{ 'Create Supplier' if mode == 'add' else 'Save Changes' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

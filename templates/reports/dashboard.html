@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics &amp; Reports | GreenLeaf Grocers{% endblock %}
+{% block page_title %}Analytics Dashboard &amp; Reports{% endblock %}
+
+{% block content %}
+<!-- Date Range & Metric Controls -->
+<div class="gl-card p-3 mb-4">
+    <form method="get" action="{{ url_for('reports.dashboard') }}" class="row g-2 align-items-end">
+        <div class="col-sm-6 col-md-3">
+            <label for="start_date" class="form-label small text-secondary mb-1">Start Date</label>
+            <input type="date" class="form-control form-control-sm" id="start_date" name="start_date"
+                   value="{{ analytics.start_date }}">
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label for="end_date" class="form-label small text-secondary mb-1">End Date</label>
+            <input type="date" class="form-control form-control-sm" id="end_date" name="end_date"
+                   value="{{ analytics.end_date }}">
+        </div>
+        <input type="hidden" name="metric" value="{{ analytics.metric }}">
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-greenleaf btn-sm flex-grow-1">
+                <i class="bi bi-funnel me-1"></i>Apply Range
+            </button>
+            <a href="{{ url_for('reports.dashboard', metric=analytics.metric) }}"
+               class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+        <div class="col-md-3 d-flex justify-content-md-end">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Chart Metric Toggle">
+                <a href="{{ url_for('reports.dashboard', start_date=analytics.start_date, end_date=analytics.end_date, metric='revenue') }}"
+                   class="btn {% if analytics.metric == 'revenue' %}btn-greenleaf{% else %}btn-outline-secondary{% endif %}">
+                    <i class="bi bi-currency-rupee me-1"></i>Revenue View
+                </a>
+                <a href="{{ url_for('reports.dashboard', start_date=analytics.start_date, end_date=analytics.end_date, metric='quantity') }}"
+                   class="btn {% if analytics.metric == 'quantity' %}btn-greenleaf{% else %}btn-outline-secondary{% endif %}">
+                    <i class="bi bi-boxes me-1"></i>Quantity View
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl">
+        <div class="gl-card gl-stat-card p-3 h-100">
+            <div class="small text-secondary">Total Revenue</div>
+            <div class="fs-4 fw-bold text-success">{{ analytics.kpis.total_revenue|inr }}</div>
+            <div class="small text-secondary">{{ analytics.kpis.bill_count }} bill(s)</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="gl-card gl-stat-card p-3 h-100">
+            <div class="small text-secondary">Average Bill Value</div>
+            <div class="fs-4 fw-bold">{{ analytics.kpis.avg_bill_value|inr }}</div>
+            <div class="small text-secondary">Revenue &divide; bills</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="gl-card gl-stat-card p-3 h-100">
+            <div class="small text-secondary">Stock Turnover Ratio</div>
+            <div class="fs-4 fw-bold">{{ "%.2f"|format(analytics.kpis.stock_turnover_ratio) }}x</div>
+            <div class="small text-secondary">
+                {{ analytics.kpis.units_sold }} sold / {{ analytics.kpis.current_stock_units }} in stock
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl">
+        <div class="gl-card gl-stat-card stat-warning p-3 h-100">
+            <div class="small text-secondary">Low-Stock Items</div>
+            <div class="fs-4 fw-bold text-warning-emphasis">{{ analytics.kpis.low_stock_count }}</div>
+            <div class="small text-secondary">stock &le; reorder level</div>
+        </div>
+    </div>
+    <div class="col-sm-12 col-xl">
+        <div class="gl-card gl-stat-card p-3 h-100">
+            <div class="small text-secondary">Top Category Share</div>
+            <div class="fs-4 fw-bold">{{ "%.1f"|format(analytics.kpis.top_category_share) }}%</div>
+            <div class="small text-secondary">{{ analytics.kpis.top_category_name }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="gl-card p-3">
+            {{ analytics.charts.daily_trend | safe }}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="gl-card p-3">
+            {{ analytics.charts.monthly_trend | safe }}
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="gl-card p-3">
+            {{ analytics.charts.top_products | safe }}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="gl-card p-3">
+            {{ analytics.charts.category_share | safe }}
+        </div>
+    </div>
+</div>
+
+<!-- Operational Alerts: Low Stock & Expiry -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="gl-card overflow-hidden h-100">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">
+                        <i class="bi bi-exclamation-triangle text-warning me-1"></i>Low-Stock Alert Report
+                    </h2>
+                    <small class="text-secondary">Items with stock &le; reorder level</small>
+                </div>
+                <a href="{{ url_for('reports.export_report', report_name='low_stock') }}"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-download me-1"></i>Download CSV
+                </a>
+            </div>
+            <div class="table-responsive" style="max-height: 320px;">
+                <table class="table table-sm table-hover align-middle mb-0 gl-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Supplier</th>
+                            <th class="text-end">Stock</th>
+                            <th class="text-end">Reorder</th>
+                            <th class="text-end">Shortage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.tables.low_stock %}
+                        <tr>
+                            <td>
+                                <div class="fw-medium">{{ row.name }}</div>
+                                <small class="text-secondary">{{ row.category }}</small>
+                            </td>
+                            <td class="small">{{ row.supplier_name }}</td>
+                            <td class="text-end">
+                                <span class="badge {% if row.stock_qty == 0 %}text-bg-danger{% else %}text-bg-warning{% endif %}">
+                                    {{ row.stock_qty }}
+                                </span>
+                            </td>
+                            <td class="text-end">{{ row.reorder_level }}</td>
+                            <td class="text-end fw-semibold text-danger">{{ row.shortage }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-secondary">No low-stock items.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="gl-card overflow-hidden h-100">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">
+                        <i class="bi bi-calendar-x text-danger me-1"></i>Expiry Report (Next 15 Days)
+                    </h2>
+                    <small class="text-secondary">Expired or expiring within 15 days</small>
+                </div>
+                <a href="{{ url_for('reports.export_report', report_name='expiring') }}"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-download me-1"></i>Download CSV
+                </a>
+            </div>
+            <div class="table-responsive" style="max-height: 320px;">
+                <table class="table table-sm table-hover align-middle mb-0 gl-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Expiry Date</th>
+                            <th>Status</th>
+                            <th class="text-end">Stock</th>
+                            <th class="text-end">Value at Risk</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.tables.expiring %}
+                        <tr>
+                            <td>
+                                <div class="fw-medium">{{ row.name }}</div>
+                                <small class="text-secondary">{{ row.category }}</small>
+                            </td>
+                            <td>{{ row.expiry_date }}</td>
+                            <td>
+                                {% if row.status == 'Expired' %}
+                                    <span class="badge text-bg-danger">Expired</span>
+                                {% else %}
+                                    <span class="badge text-bg-warning">{{ row.days_remaining }}d left</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">{{ row.stock_qty }}</td>
+                            <td class="text-end fw-medium">{{ row.stock_value_at_risk|inr }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-secondary">No items expiring within 15 days.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Performance: Top Selling & Slow-Moving -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="gl-card overflow-hidden h-100">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Top Selling Products</h2>
+                    <small class="text-secondary">Selected period ({{ analytics.start_date }} to {{ analytics.end_date }})</small>
+                </div>
+                <a href="{{ url_for('reports.export_report', report_name='top_products', start_date=analytics.start_date, end_date=analytics.end_date, metric=analytics.metric) }}"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-download me-1"></i>Download CSV
+                </a>
+            </div>
+            <div class="table-responsive" style="max-height: 320px;">
+                <table class="table table-sm table-hover align-middle mb-0 gl-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th class="text-end">Units Sold</th>
+                            <th class="text-end">Revenue</th>
+                            <th class="text-end">Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.tables.top_products %}
+                        <tr>
+                            <td class="fw-medium">{{ row.name }}</td>
+                            <td><span class="badge text-bg-light border">{{ row.category }}</span></td>
+                            <td class="text-end">{{ row.units_sold }}</td>
+                            <td class="text-end fw-semibold">{{ row.total_revenue|inr }}</td>
+                            <td class="text-end">{{ row.stock_qty }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-secondary">No sales in selected date range.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="gl-card overflow-hidden h-100">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Slow-Moving Products (Last 30 Days)</h2>
+                    <small class="text-secondary">&le; 2 units sold in the past 30 days</small>
+                </div>
+                <a href="{{ url_for('reports.export_report', report_name='slow_moving') }}"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-download me-1"></i>Download CSV
+                </a>
+            </div>
+            <div class="table-responsive" style="max-height: 320px;">
+                <table class="table table-sm table-hover align-middle mb-0 gl-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th class="text-end">30d Units</th>
+                            <th class="text-end">30d Revenue</th>
+                            <th>Last Sold</th>
+                            <th class="text-end">Stock</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.tables.slow_moving %}
+                        <tr>
+                            <td>
+                                <div class="fw-medium">{{ row.name }}</div>
+                                <small class="text-secondary">{{ row.category }}</small>
+                            </td>
+                            <td class="text-end">
+                                <span class="badge {% if row.units_sold_30d == 0 %}text-bg-danger{% else %}text-bg-warning{% endif %}">
+                                    {{ row.units_sold_30d }}
+                                </span>
+                            </td>
+                            <td class="text-end">{{ row.revenue_30d|inr }}</td>
+                            <td class="small">{{ row.last_sale_date }}</td>
+                            <td class="text-end">{{ row.stock_qty }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-secondary">No slow-moving products detected.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Period Sales Reports: Monthly & Daily -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="gl-card overflow-hidden h-100">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Monthly Sales Report</h2>
+                    <small class="text-secondary">{{ analytics.start_date }} to {{ analytics.end_date }}</small>
+                </div>
+                <a href="{{ url_for('reports.export_report', report_name='monthly_sales', start_date=analytics.start_date, end_date=analytics.end_date) }}"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-download me-1"></i>Download CSV
+                </a>
+            </div>
+            <div class="table-responsive" style="max-height: 320px;">
+                <table class="table table-sm table-hover align-middle mb-0 gl-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th class="text-end">Bills</th>
+                            <th class="text-end">Units</th>
+                            <th class="text-end">Revenue</th>
+                            <th class="text-end">Avg Bill</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.tables.monthly_sales %}
+                        <tr>
+                            <td class="fw-medium">{{ row.month }}</td>
+                            <td class="text-end">{{ row.bill_count }}</td>
+                            <td class="text-end">{{ row.units_sold }}</td>
+                            <td class="text-end fw-semibold">{{ row.total_revenue|inr }}</td>
+                            <td class="text-end">{{ row.avg_bill_value|inr }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-secondary">No monthly sales data.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="gl-card overflow-hidden h-100">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">Daily Sales Report</h2>
+                    <small class="text-secondary">{{ analytics.start_date }} to {{ analytics.end_date }}</small>
+                </div>
+                <a href="{{ url_for('reports.export_report', report_name='daily_sales', start_date=analytics.start_date, end_date=analytics.end_date) }}"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-download me-1"></i>Download CSV
+                </a>
+            </div>
+            <div class="table-responsive" style="max-height: 320px;">
+                <table class="table table-sm table-hover align-middle mb-0 gl-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th class="text-end">Bills</th>
+                            <th class="text-end">Units</th>
+                            <th class="text-end">Revenue</th>
+                            <th class="text-end">Avg Bill</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in analytics.tables.daily_sales %}
+                        <tr>
+                            <td class="fw-medium">{{ row.sale_date }}</td>
+                            <td class="text-end">{{ row.bill_count }}</td>
+                            <td class="text-end">{{ row.units_sold }}</td>
+                            <td class="text-end fw-semibold">{{ row.total_revenue|inr }}</td>
+                            <td class="text-end">{{ row.avg_bill_value|inr }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-3 text-secondary">No daily sales data.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

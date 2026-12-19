@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In | GreenLeaf Grocers{% endblock %}
+
+{% block auth_content %}
+<div class="gl-login-bg d-flex align-items-center justify-content-center p-3">
+    <div class="gl-card p-4 p-sm-5 w-100" style="max-width: 420px;">
+        <div class="text-center mb-4">
+            <img src="{{ url_for('static', filename='img/greenleaf-logo.svg') }}"
+                 alt="GreenLeaf Grocers logo" width="64" height="64"
+                 class="gl-login-logo mb-3">
+            <h1 class="h4 fw-bold mb-1">GreenLeaf Grocers</h1>
+            <p class="text-secondary small mb-0">Sign in to Inventory &amp; Sales Management</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="post" action="{{ url_for('auth.login', next=request.args.get('next', '')) }}" novalidate>
+            <div class="mb-3">
+                <label for="username" class="form-label fw-medium">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                    <input type="text" class="form-control" id="username" name="username"
+                           value="{{ username or '' }}" placeholder="Enter username" required autofocus>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label for="password" class="form-label fw-medium">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                    <input type="password" class="form-control" id="password" name="password"
+                           placeholder="Enter password" required>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-greenleaf w-100 py-2 fw-semibold">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+            </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top small text-secondary">
+            <div class="fw-semibold mb-1">Default Accounts</div>
+            <div>Admin: <code>admin</code> / <code>admin123</code></div>
+            <div>Cashier: <code>cashier</code> / <code>cashier123</code></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

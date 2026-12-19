@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Billing &amp; POS | GreenLeaf Grocers{% endblock %}
+{% block page_title %}POS Billing &amp; Recent Bills{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="gl-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <div>
+                    <h2 class="h6 fw-semibold mb-0">New Customer Bill</h2>
+                    <small class="text-secondary">Add one or more products; stock is deducted atomically on checkout.</small>
+                </div>
+                <button type="button" class="btn btn-outline-success btn-sm" id="addRowBtn">
+                    <i class="bi bi-plus-circle me-1"></i>Add Item Row
+                </button>
+            </div>
+
+            <form method="post" action="{{ url_for('billing.checkout') }}" id="billingForm" novalidate>
+                <div class="table-responsive mb-3">
+                    <table class="table align-middle mb-0 gl-table" id="cartTable">
+                        <thead>
+                            <tr>
+                                <th style="min-width: 240px;">Product</th>
+                                <th class="text-end" style="width: 100px;">Stock</th>
+                                <th class="text-end" style="width: 110px;">Unit Price</th>
+                                <th style="width: 115px;">Qty</th>
+                                <th class="text-end" style="width: 120px;">Line Total</th>
+                                <th class="text-end" style="width: 60px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="cartBody">
+                            {% for row in cart_rows %}
+                            <tr class="cart-row">
+                                <td>
+                                    <select class="form-select form-select-sm product-select" name="product_id" required>
+                                        <option value="">Select product...</option>
+                                        {% for p in products %}
+                                            <option value="{{ p.product_id }}"
+                                                    data-price="{{ '%.2f'|format(p.unit_price) }}"
+                                                    data-stock="{{ p.stock_qty }}"
+                                                    {% if row.product_id|string == p.product_id|string %}selected{% endif %}
+                                                    {% if p.stock_qty == 0 %}disabled{% endif %}>
+                                                        {{ p.name }} ({{ p.category }}) - {{ p.unit_price|inr }}{% if p.stock_qty == 0 %} [Out of stock]{% endif %}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td class="text-end"><span class="badge text-bg-light border stock-badge">-</span></td>
+                                <td class="text-end unit-price-cell">₹0.00</td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm qty-input"
+                                           name="quantity" min="1" step="1" value="{{ row.quantity or '1' }}" required>
+                                </td>
+                                <td class="text-end fw-semibold line-total-cell">₹0.00</td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-outline-danger btn-sm remove-row-btn" title="Remove row">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-3 pt-2 border-top">
+                    <div class="col-md-3">
+                        <label for="sale_date" class="form-label small fw-medium mb-1">Sale Date</label>
+                        <input type="date" class="form-control form-control-sm" id="sale_date"
+                               name="sale_date" value="{{ form_state.sale_date }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="sale_time" class="form-label small fw-medium mb-1">Sale Time (optional)</label>
+                        <input type="time" step="1" class="form-control form-control-sm" id="sale_time"
+                               name="sale_time" value="{{ form_state.sale_time }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="discount_type" class="form-label small fw-medium mb-1">Discount Type</label>
+                        <select class="form-select form-select-sm" id="discount_type" name="discount_type">
+                            <option value="none" {% if form_state.discount_type == 'none' %}selected{% endif %}>No Discount</option>
+                            <option value="percent" {% if form_state.discount_type == 'percent' %}selected{% endif %}>Percentage (%)</option>
+                            <option value="flat" {% if form_state.discount_type == 'flat' %}selected{% endif %}>Flat Amount (₹)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="discount_value" class="form-label small fw-medium mb-1">Discount Value</label>
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm"
+                               id="discount_value" name="discount_value" value="{{ form_state.discount_value }}">
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 pt-3 border-top">
+                    <div class="small text-secondary" id="stockWarningBox"></div>
+                    <button type="submit" class="btn btn-greenleaf px-4 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Complete Sale &amp; Generate Bill
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="gl-card p-4">
+            <h2 class="h6 fw-semibold mb-3 pb-2 border-bottom">Live Bill Summary</h2>
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-secondary">Items Selected</span>
+                <span class="fw-semibold" id="summaryItemsCount">0</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-secondary">Total Units</span>
+                <span class="fw-semibold" id="summaryUnitsCount">0</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-secondary">Subtotal</span>
+                <span class="fw-semibold" id="summarySubtotal">₹0.00</span>
+            </div>
+            <div class="d-flex justify-content-between mb-3">
+                <span class="text-secondary">Discount</span>
+                <span class="fw-semibold text-success" id="summaryDiscount">-₹0.00</span>
+            </div>
+            <div class="d-flex justify-content-between pt-3 border-top fs-5 fw-bold">
+                <span>Final Total</span>
+                <span class="text-success" id="summaryTotal">₹0.00</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="gl-card overflow-hidden">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h3 class="h6 fw-semibold mb-0">My Recent Bills</h3>
+        <span class="badge text-bg-light border">Showing up to {{ recent_bills|length }} record(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 gl-table">
+            <thead>
+                <tr>
+                    <th>Bill #</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th class="text-end">Line Items</th>
+                    <th class="text-end">Units</th>
+                    <th class="text-end">Total Amount</th>
+                    <th class="text-end">Invoice</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bill in recent_bills %}
+                <tr>
+                    <td class="fw-semibold">#{{ bill.sale_id }}</td>
+                    <td>{{ bill.sale_date }}</td>
+                    <td>{{ bill.sale_time }}</td>
+                    <td class="text-end">{{ bill.line_count }}</td>
+                    <td class="text-end">{{ bill.total_units }}</td>
+                    <td class="text-end fw-semibold">{{ bill.total_amount|inr }}</td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('billing.receipt', sale_id=bill.sale_id) }}"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-printer me-1"></i>View / Print
+                        </a>
+                        <a href="{{ url_for('billing.receipt_csv', sale_id=bill.sale_id) }}"
+                           class="btn btn-outline-secondary btn-sm">
+                            <i class="bi bi-download"></i> CSV
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-secondary">
+                        You have not recorded any bills yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<template id="cartRowTemplate">
+    <tr class="cart-row">
+        <td>
+            <select class="form-select form-select-sm product-select" name="product_id" required>
+                <option value="">Select product...</option>
+                {% for p in products %}
+                    <option value="{{ p.product_id }}"
+                            data-price="{{ '%.2f'|format(p.unit_price) }}"
+                            data-stock="{{ p.stock_qty }}"
+                            {% if p.stock_qty == 0 %}disabled{% endif %}>
+                        {{ p.name }} ({{ p.category }}) - {{ p.unit_price|inr }}{% if p.stock_qty == 0 %} [Out of stock]{% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+        </td>
+        <td class="text-end"><span class="badge text-bg-light border stock-badge">-</span></td>
+        <td class="text-end unit-price-cell">₹0.00</td>
+        <td>
+            <input type="number" class="form-control form-control-sm qty-input"
+                   name="quantity" min="1" step="1" value="1" required>
+        </td>
+        <td class="text-end fw-semibold line-total-cell">₹0.00</td>
+        <td class="text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm remove-row-btn" title="Remove row">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </td>
+    </tr>
+</template>
+
+<script>
+(function () {
+    const cartBody = document.getElementById("cartBody");
+    const rowTemplate = document.getElementById("cartRowTemplate");
+    const addRowBtn = document.getElementById("addRowBtn");
+    const discountTypeEl = document.getElementById("discount_type");
+    const discountValueEl = document.getElementById("discount_value");
+    const warningBox = document.getElementById("stockWarningBox");
+
+    function formatMoney(amount) {
+        const value = Number.isFinite(amount) ? amount : 0;
+        return "₹" + value.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    function recalculate() {
+        const rows = cartBody.querySelectorAll("tr.cart-row");
+        let subtotal = 0;
+        let selectedLines = 0;
+        let totalUnits = 0;
+        const requestedByProduct = {};
+        const stockByProduct = {};
+        const nameByProduct = {};
+
+        rows.forEach((row) => {
+            const select = row.querySelector(".product-select");
+            const qtyInput = row.querySelector(".qty-input");
+            const stockBadge = row.querySelector(".stock-badge");
+            const unitCell = row.querySelector(".unit-price-cell");
+            const lineCell = row.querySelector(".line-total-cell");
+
+            const option = select.options[select.selectedIndex];
+            const pid = select.value;
+            const qty = parseInt(qtyInput.value, 10);
+
+            if (!pid || !option) {
+                stockBadge.textContent = "-";
+                stockBadge.className = "badge text-bg-light border stock-badge";
+                unitCell.textContent = "₹0.00";
+                lineCell.textContent = "₹0.00";
+                return;
+            }
+
+            const price = parseFloat(option.dataset.price || "0");
+            const stock = parseInt(option.dataset.stock || "0", 10);
+
+            stockBadge.textContent = stock;
+            stockBadge.className = stock <= 5
+                ? "badge text-bg-warning stock-badge"
+                : "badge text-bg-light border stock-badge";
+            unitCell.textContent = formatMoney(price);
+
+            if (!isNaN(qty) && qty > 0) {
+                const lineTotal = price * qty;
+                lineCell.textContent = formatMoney(lineTotal);
+                subtotal += lineTotal;
+                selectedLines += 1;
+                totalUnits += qty;
+                requestedByProduct[pid] = (requestedByProduct[pid] || 0) + qty;
+                stockByProduct[pid] = stock;
+                nameByProduct[pid] = option.textContent.trim();
+            } else {
+                lineCell.textContent = "₹0.00";
+            }
+        });
+
+        const warnings = [];
+        Object.keys(requestedByProduct).forEach((pid) => {
+            if (requestedByProduct[pid] > stockByProduct[pid]) {
+                warnings.push(
+                    "Requested qty (" + requestedByProduct[pid] + ") exceeds stock (" + stockByProduct[pid] + ")"
+                );
+            }
+        });
+        warningBox.innerHTML = warnings.length
+            ? '<span class="text-danger fw-medium"><i class="bi bi-exclamation-triangle me-1"></i>' + warnings[0] + "</span>"
+            : "";
+
+        const dType = discountTypeEl.value;
+        const dVal = Math.max(0, parseFloat(discountValueEl.value || "0") || 0);
+        let discountAmt = 0;
+        if (dType === "percent") {
+            discountAmt = Math.min(subtotal, subtotal * (Math.min(dVal, 100) / 100));
+        } else if (dType === "flat") {
+            discountAmt = Math.min(subtotal, dVal);
+        }
+
+        const finalTotal = Math.max(0, subtotal - discountAmt);
+
+        document.getElementById("summaryItemsCount").textContent = String(selectedLines);
+        document.getElementById("summaryUnitsCount").textContent = String(totalUnits);
+        document.getElementById("summarySubtotal").textContent = formatMoney(subtotal);
+        document.getElementById("summaryDiscount").textContent = "-" + formatMoney(discountAmt);
+        document.getElementById("summaryTotal").textContent = formatMoney(finalTotal);
+    }
+
+    addRowBtn.addEventListener("click", () => {
+        const clone = rowTemplate.content.cloneNode(true);
+        cartBody.appendChild(clone);
+        recalculate();
+    });
+
+    cartBody.addEventListener("click", (evt) => {
+        const btn = evt.target.closest(".remove-row-btn");
+        if (!btn) return;
+        const rows = cartBody.querySelectorAll("tr.cart-row");
+        if (rows.length <= 1) {
+            rows[0].querySelector(".product-select").value = "";
+            rows[0].querySelector(".qty-input").value = "1";
+        } else {
+            btn.closest("tr.cart-row").remove();
+        }
+        recalculate();
+    });
+
+    cartBody.addEventListener("change", recalculate);
+    cartBody.addEventListener("input", recalculate);
+    discountTypeEl.addEventListener("change", recalculate);
+    discountValueEl.addEventListener("input", recalculate);
+
+    recalculate();
+})();
+</script>
+{% endblock %}
